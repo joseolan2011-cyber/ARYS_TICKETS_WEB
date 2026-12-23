@@ -1,0 +1,71 @@
+name: Desplegar ticket web de prueba
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arys-tickets-web
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar JavaScript del servidor
+        run: node --check < src/Code.gs
+      - name: Instalar clasp
+        run: npm install -g @google/clasp@3.5.0
+      - name: Configurar autenticación
+        env:
+          APPS_SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+          CLASP_CREDENTIALS: ${{ secrets.CLASP_CREDENTIALS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$APPS_SCRIPT_ID" || -z "$CLASP_CREDENTIALS" ]]; then
+            echo "Falta un secreto de GitHub." >&2
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$CLASP_CREDENTIALS" > "$HOME/.clasprc.json"
+          node -e 'JSON.parse(require("fs").readFileSync(process.env.HOME+"/.clasprc.json","utf8"))'
+          node -e 'require("fs").writeFileSync(".clasp.json",JSON.stringify({scriptId:process.env.APPS_SCRIPT_ID.trim(),rootDir:"src"}))'
+      - name: Subir código
+        run: clasp push --force
+      - name: Publicar o actualizar la prueba
+        shell: bash
+        run: |
+          set -euo pipefail
+          description="ARYS Tickets Web - Piloto"
+          deployments="$(clasp list-deployments)"
+          existing="$(printf '%s\n' "$deployments" | awk '/ARYS Tickets Web - Piloto/ && /@[0-9]+/ { print $2 }')"
+          if [[ "$(printf '%s\n' "$existing" | sed '/^$/d' | wc -l)" -gt 1 ]]; then
+            echo "Existe más de un despliegue piloto. Revisar manualmente." >&2
+            exit 1
+          fi
+          if [[ -n "$existing" ]]; then
+            result="$(clasp create-deployment --deploymentId "$existing" --description "$description")"
+            deployment_id="$existing"
+          else
+            result="$(clasp create-deployment --description "$description")"
+            deployment_id="$(printf '%s\n' "$result" | grep -oE 'AK[A-Za-z0-9_-]{30,}' | head -n 1)"
+          fi
+          if [[ ! "$deployment_id" =~ ^AK[A-Za-z0-9_-]{30,}$ ]]; then
+            echo "No se pudo identificar la URL del piloto." >&2
+            exit 1
+          fi
+          url="https://script.google.com/macros/s/$deployment_id/exec"
+          echo "Ticket de prueba: $url"
+          printf '## Ticket de prueba\n\n%s\n' "$url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Eliminar autenticación temporal
+        if: always()
+        run: rm -f "$HOME/.clasprc.json" .clasp.json

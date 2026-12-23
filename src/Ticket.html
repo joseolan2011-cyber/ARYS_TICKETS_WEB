@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<base target="_blank">
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f5f9;color:#121212;font-family:Arial,sans-serif}
+main{max-width:420px;margin:auto;padding:22px 16px 30px}
+.receipt{background:white;padding:22px 18px;border:1px solid #d8dee6;border-radius:4px;box-shadow:0 4px 18px #18324a10}
+.brand{text-align:center;font-weight:900;letter-spacing:2px;font-size:38px;line-height:1}
+.subtitle{text-align:center;font-size:11px;font-weight:bold;letter-spacing:2.4px;margin:6px 0 18px}
+.section{text-align:center;border-block:1px solid #111;padding:8px;font-size:15px;font-weight:bold;margin-bottom:12px}
+.meta{margin:4px 0;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;margin:14px 0 12px;font-size:13px}
+th,td{border:1px solid #222;padding:7px 5px}th{text-align:left;color:white;background:#111;font-weight:bold}
+.number{text-align:right;white-space:nowrap}
+.total{border-block:2px solid #111;display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-size:21px;font-weight:bold}
+.thanks,.demo{text-align:center;margin:14px 0 0;font-size:12px}.demo{font-weight:bold;font-size:11px}
+.actions{display:grid;gap:9px;margin-top:15px}
+.btn{display:block;width:100%;font-size:15px;font-weight:bold;line-height:1.25;text-align:center;border:0;border-radius:7px;padding:14px 10px;text-decoration:none;cursor:pointer}
+.primary{background:#0969bc;color:white}.secondary{background:#fff;color:#17446a;border:1px solid #acbed0}.whatsapp{background:#187e42;color:white}
+.notice{font-size:12px;line-height:1.4;color:#3c4855;text-align:center;margin:0}
+@media print{
+ @page{margin:0;size:auto}
+ body{background:white;width:58mm;margin:0;color:#000}
+ main{width:58mm;max-width:none;padding:0;margin:0}
+ .receipt{width:48mm;margin:0 auto;border:0;border-radius:0;box-shadow:none;padding:2mm 0}
+ .brand{font-size:22pt}.subtitle{font-size:7pt;letter-spacing:1px;margin-bottom:2mm}
+ .section{font-size:9pt;padding:1mm 0;margin-bottom:2mm}
+ .meta{font-size:8pt;margin:1mm 0}
+ table{font-size:7.5pt;margin:2mm 0}th,td{padding:1mm .6mm}th{color:#000;background:white}
+ .total{font-size:11pt;padding:2mm 0}.thanks,.demo{font-size:7.5pt;margin-top:2mm}
+ .actions{display:none!important}
+}
+</style>
+</head>
+<body><main>
+<article class="receipt" aria-label="Ticket de venta de prueba">
+<div class="brand">ARYS</div><div class="subtitle">AGUA PURIFICADA</div>
+<div class="section">TICKET DE VENTA</div>
+<p class="meta">Folio: <strong id="folio"></strong></p>
+<p class="meta">Fecha: <span id="date"></span></p>
+<p class="meta">Cliente: <span id="customer"></span></p>
+<table aria-label="Detalle de venta"><thead><tr><th>Producto</th><th class="number">Cant.</th><th class="number">Importe</th></tr></thead><tbody id="items"></tbody></table>
+<div class="total"><span>TOTAL</span><span id="total"></span></div>
+<p class="thanks">¡Gracias por su compra!</p><p class="demo">PRUEBA · SIN VALIDEZ</p>
+</article>
+<div class="actions">
+<a id="rawbt" class="btn primary" target="_blank" rel="noopener noreferrer" aria-disabled="true">Imprimir con RawBT</a>
+<button id="standard" class="btn secondary" type="button">Impresión estándar</button>
+<a id="share" class="btn whatsapp" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
+<p id="status" class="notice" aria-live="polite">Usa RawBT en tu Android con la impresora conectada. Este ticket no corresponde a una venta real.</p>
+</div></main>
+<script>
+const ticket = <?!= JSON.stringify(ticket).replace(/</g, '\\u003c') ?>;
+const publicUrl = <?!= JSON.stringify(publicUrl).replace(/</g, '\\u003c') ?>;
+const money = cents => '$' + (Number(cents) / 100).toFixed(2);
+const $ = id => document.getElementById(id);
+function populateTicket() {
+ $('folio').textContent=ticket.folio;
+ $('date').textContent=ticket.date;
+ $('customer').textContent=ticket.customer;
+ $('total').textContent=money(ticket.totalCents);
+ for(const item of ticket.items){
+  const tr=document.createElement('tr');
+  for(const [i,value] of [item.name,String(item.qty),money(item.qty*item.unitCents)].entries()){
+   const td=document.createElement('td');td.textContent=value;
+   if(i>0)td.classList.add('number');tr.appendChild(td);
+  }
+  $('items').appendChild(tr);
+ }
+}
+/** 384 dots @ 203 dpi: about 48 mm printable on 58 mm media. */
+function rasterTicket(t){
+ const canvas=document.createElement('canvas'),width=384,left=8,right=376;
+ canvas.width=width;canvas.height=400+t.items.length*42;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.textBaseline='alphabetic';
+ function text(s,x,y,size=20,bold=false,align='left'){
+  ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';
+  ctx.textAlign=align;ctx.fillText(String(s),x,y);
+ }
+ function rule(y){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();}
+ function rowBox(y,h){ctx.strokeRect(left,y,right-left,h);ctx.beginPath();ctx.moveTo(219,y);ctx.lineTo(219,y+h);ctx.moveTo(265,y);ctx.lineTo(265,y+h);ctx.stroke();}
+ text('ARYS',width/2,58,58,true,'center');
+ text('AGUA PURIFICADA',width/2,83,19,true,'center');rule(97);
+ text('TICKET DE VENTA',width/2,124,25,true,'center');
+ text('Folio: '+t.folio,left,158,19,true);
+ text('Fecha: '+t.date,left,184,19);
+ text('Cliente: '+t.customer,left,210,19);
+ let y=225;rowBox(y,35);
+ text('Producto',left+6,y+24,20,true);text('Cant.',242,y+24,17,true,'center');
+ text('Importe',right-6,y+24,20,true,'right');y+=35;
+ for(const item of t.items){
+  rowBox(y,42);text(item.name,left+6,y+28,20);
+  text(item.qty,258,y+28,20,false,'right');text(money(item.qty*item.unitCents),right-6,y+28,20,false,'right');y+=42;
+ }
+ y+=10;rule(y);y+=38;text('TOTAL',left,y,27,true);
+ text(money(t.totalCents),right,y,31,true,'right');rule(y+13);
+ text('¡Gracias por su compra!',width/2,y+43,21,false,'center');
+ text('PRUEBA - SIN VALIDEZ',width/2,y+72,16,true,'center');
+ return canvas;
+}
+populateTicket();
+const rawbt=$('rawbt');
+try{
+ rawbt.href='rawbt:'+rasterTicket(ticket).toDataURL('image/png');
+ rawbt.removeAttribute('aria-disabled');
+ rawbt.addEventListener('click',()=>{$('status').textContent='Si RawBT no se abre, usa Impresión estándar y selecciona RawBT.';});
+}catch(e){
+ rawbt.removeAttribute('href');$('status').textContent='No se pudo preparar la impresión directa. Usa Impresión estándar.';
+}
+$('standard').addEventListener('click',()=>window.print());
+const share=$('share');
+if(publicUrl){share.href='https://wa.me/?text='+encodeURIComponent('ARYS - Ticket de prueba (sin validez): '+publicUrl);}
+else{share.removeAttribute('href');share.setAttribute('aria-disabled','true');}
+</script></body></html>
