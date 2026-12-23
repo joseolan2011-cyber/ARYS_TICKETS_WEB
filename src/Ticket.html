@@ -16,8 +16,15 @@ table{border-collapse:collapse;table-layout:fixed;width:100%;margin:14px 0 12px;
 .col-product{width:36%}.col-qty{width:14%}.col-price{width:23%}.col-amount{width:27%}
 th,td{border:1px solid #222;padding:7px 4px;overflow-wrap:anywhere}th{text-align:left;color:white;background:#111;font-weight:bold}
 .number{text-align:right;font-variant-numeric:tabular-nums}
-.total{border-block:2px solid #111;display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-size:21px;font-weight:bold}
-.thanks,.demo{text-align:center;margin:14px 0 0;font-size:12px}.demo{font-weight:bold;font-size:11px}
+.price-note{font-size:11px;color:#5a6470;text-align:center;margin:0 0 10px}
+.taxes{border-top:1px dashed #9ca3af;padding:7px 0;display:grid;gap:5px;font-size:13px;font-variant-numeric:tabular-nums}
+.tax-row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.tax-row span:last-child{white-space:nowrap}
+.subtotal{font-weight:bold}
+.total{border-block:2px solid #111;display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-size:23px;font-weight:bold;font-variant-numeric:tabular-nums}
+.in-words{padding:9px 0 10px;border-bottom:1px dashed #9ca3af}.in-words strong{display:block;font-size:10px;letter-spacing:.7px;margin-bottom:4px;color:#3b4654}.in-words p{font-size:12px;line-height:1.35;margin:0}
+.thanks{text-align:center;margin:12px 0 8px;font-size:14px;font-weight:bold}
+.contact{text-align:center;padding:9px 6px 7px;border:1px solid #cbd5df;border-radius:4px}.contact strong{font-size:11px;letter-spacing:.6px;color:#184b71}.contact p{font-size:12px;line-height:1.35;margin:5px 0}.contact a{display:block;font-size:20px;font-weight:900;text-decoration:none;color:#174f79;letter-spacing:.5px}
+.receipt-note{text-align:center;font-size:10px;color:#606a75;margin:8px 0 0;line-height:1.4}
 .actions{display:grid;gap:9px;margin-top:15px}
 .btn{display:block;width:100%;font-size:15px;font-weight:bold;line-height:1.25;text-align:center;border:0;border-radius:7px;padding:14px 10px;text-decoration:none;cursor:pointer}
 .primary{background:#0969bc;color:white}.secondary{background:#fff;color:#17446a;border:1px solid #acbed0}.whatsapp{background:#187e42;color:white}
@@ -31,7 +38,13 @@ th,td{border:1px solid #222;padding:7px 4px;overflow-wrap:anywhere}th{text-align
  .section{font-size:9pt;padding:1mm 0;margin-bottom:2mm}
  .meta{font-size:8pt;margin:1mm 0}
  table{font-size:7.3pt;margin:2mm 0}th,td{padding:1mm .5mm}th{color:#000;background:white}
- .total{font-size:11pt;padding:2mm 0}.thanks,.demo{font-size:7.5pt;margin-top:2mm}
+ .price-note{font-size:6pt;color:#000;margin:0 0 1.5mm}
+ .taxes{font-size:7.5pt;gap:1mm;padding:1mm 0;border-color:#000}
+ .total{font-size:12pt;padding:1.5mm 0}
+ .in-words{padding:1.5mm 0;border-color:#000}.in-words strong{font-size:6.5pt;color:#000;letter-spacing:0}.in-words p{font-size:7pt}
+ .thanks{font-size:8pt;margin:2mm 0 1.5mm}
+ .contact{border:1px solid #000;border-radius:0;padding:1.5mm 0}.contact strong{font-size:7pt;color:#000;letter-spacing:0}.contact p{font-size:7pt;margin:1mm 0}.contact a{font-size:11pt;color:#000;letter-spacing:0}
+ .receipt-note{font-size:6.5pt;color:#000;margin-top:1mm}
  .actions{display:none!important}
 }
 </style>
@@ -46,8 +59,21 @@ th,td{border:1px solid #222;padding:7px 4px;overflow-wrap:anywhere}th{text-align
 <p class="meta">Fecha: <span id="date"></span></p>
 <p class="meta">Cliente: <span id="customer"></span></p>
 <table aria-label="Detalle de venta"><colgroup><col class="col-product"><col class="col-qty"><col class="col-price"><col class="col-amount"></colgroup><thead><tr><th>Producto</th><th class="number">Cant.</th><th class="number" title="Precio unitario">Precio</th><th class="number">Importe</th></tr></thead><tbody id="items"></tbody></table>
+<p class="price-note">Precios con IVA incluido cuando aplica.</p>
+<div class="taxes" aria-label="Desglose de impuestos">
+ <div class="tax-row subtotal"><span>Subtotal sin IVA</span><span id="subtotal"></span></div>
+ <div class="tax-row"><span>IVA Agua 20 L (0%)</span><span id="ivaAgua"></span></div>
+ <div class="tax-row"><span>IVA SuperIce (16%)</span><span id="ivaBolsas"></span></div>
+</div>
 <div class="total"><span>TOTAL</span><span id="total"></span></div>
-<p class="thanks">¡Gracias por su compra!</p>
+<div class="in-words"><strong>IMPORTE CON LETRA</strong><p id="amountWords"></p></div>
+<p class="thanks">¡Gracias por su preferencia!</p>
+<div class="contact">
+ <strong>FACTURACIÓN Y ACLARACIONES</strong>
+ <p>Para solicitar su factura, envíe sus datos y folio al:</p>
+ <a href="https://wa.me/529381771413" target="_blank" rel="noopener noreferrer">9381771413</a>
+</div>
+<p class="receipt-note">Conserve su ticket. Este ticket no sustituye a un CFDI.</p>
 </article>
 <div class="actions">
 <a id="rawbt" class="btn primary" target="_blank" rel="noopener noreferrer" aria-disabled="true">Imprimir con RawBT</a>
@@ -60,11 +86,40 @@ const ticket = <?!= JSON.stringify(ticket).replace(/</g, '\\u003c') ?>;
 const publicUrl = <?!= JSON.stringify(publicUrl).replace(/</g, '\\u003c') ?>;
 const money = cents => '$' + (Number(cents) / 100).toFixed(2);
 const $ = id => document.getElementById(id);
+const BILLING_PHONE='9381771413';
+const BILLING_TEXT='Para solicitar su factura, envíe sus datos y folio al:';
+const PRICE_NOTE='Precios con IVA incluido cuando aplica.';
+function taxBreakdown(t) {
+ // Los precios guardados son finales. El IVA de la bolsa se extrae del importe, no se suma.
+ const bagGross=t.items.filter(item=>item.name==='SuperIce').reduce((n,item)=>n+item.qty*item.unitCents,0);
+ const ivaBolsas=Math.round(bagGross*16/116);
+ return {subtotal:t.totalCents-ivaBolsas,ivaAgua:0,ivaBolsas};
+}
+function numberWords(n) {
+ const small=['cero','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiún','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+ const tens=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
+ const hundreds=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+ if(n<30)return small[n];
+ if(n<100)return tens[Math.floor(n/10)]+(n%10?' y '+numberWords(n%10):'');
+ if(n===100)return 'cien';
+ if(n<1000)return hundreds[Math.floor(n/100)]+(n%100?' '+numberWords(n%100):'');
+ if(n<1000000){const k=Math.floor(n/1000);return (k===1?'mil':numberWords(k)+' mil')+(n%1000?' '+numberWords(n%1000):'');}
+ const m=Math.floor(n/1000000);return (m===1?'un millón':numberWords(m)+' millones')+(n%1000000?' '+numberWords(n%1000000):'');
+}
+function amountInWords(cents){
+ const pesos=Math.floor(cents/100),fraction=String(cents%100).padStart(2,'0');
+ return (numberWords(pesos)+(pesos===1?' peso':pesos>=1000000&&pesos%1000000===0?' de pesos':' pesos')+' '+fraction+'/100 M.N.').toUpperCase();
+}
 function populateTicket() {
  $('folio').textContent=ticket.folio;
  $('date').textContent=ticket.date;
  $('customer').textContent=ticket.customer;
+ const taxes=taxBreakdown(ticket);
+ $('subtotal').textContent=money(taxes.subtotal);
+ $('ivaAgua').textContent=money(taxes.ivaAgua);
+ $('ivaBolsas').textContent=money(taxes.ivaBolsas);
  $('total').textContent=money(ticket.totalCents);
+ $('amountWords').textContent=amountInWords(ticket.totalCents);
  for(const item of ticket.items){
   const tr=document.createElement('tr');
   for(const [i,value] of [item.name,String(item.qty),money(item.unitCents),money(item.qty*item.unitCents)].entries()){
@@ -104,7 +159,11 @@ function rasterTicket(t,logo){
  const logoW=300,logoH=Math.round(logoW*logo.naturalHeight/logo.naturalWidth),titleY=logoH+40,metaStart=titleY+27;
  const metaHeight=(folio.length+date.length+customer.length)*25;
  const rowHeight=rows.reduce((n,r)=>n+Math.max(38,22*r.lines.length+14),0);
- canvas.height=metaStart+metaHeight+38+rowHeight+114;
+ const taxes=taxBreakdown(t);
+ const words=wrap(amountInWords(t.totalCents),right-left-4,16);
+ const billing=wrap(BILLING_TEXT,right-left-6,17);
+ const postHeight=340+21*words.length+21*billing.length;
+ canvas.height=metaStart+metaHeight+29+rowHeight+postHeight;
  ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.textBaseline='alphabetic';
  function text(s,x,y,size=20,bold=false,align='left',maxWidth){
@@ -128,8 +187,21 @@ function rasterTicket(t,logo){
   const mid=y+Math.round(h/2)+6;
   text(r.item.qty,186,mid,18,false,'right',40);text(money(r.item.unitCents),272,mid,18,false,'right',74);text(money(r.item.qty*r.item.unitCents),right-6,mid,18,false,'right',88);y+=h;
  }
- y+=10;rule(y);y+=38;text('TOTAL',left,y,27,true);text(money(t.totalCents),right,y,29,true,'right');rule(y+13);
- text('¡Gracias por su compra!',width/2,y+44,21,false,'center');
+ y+=20;text(PRICE_NOTE,width/2,y,15,false,'center',right-left);
+ y+=12;rule(y);
+ for(const [label,value,bold] of [['Subtotal sin IVA',taxes.subtotal,true],['IVA Agua 20 L (0%)',taxes.ivaAgua,false],['IVA SuperIce (16%)',taxes.ivaBolsas,false]]){
+  y+=25;text(label,left+2,y,18,bold,'left',236);text(money(value),right-2,y,18,bold,'right',116);
+ }
+ y+=10;rule(y);y+=35;text('TOTAL',left,y,27,true);text(money(t.totalCents),right,y,29,true,'right',225);rule(y+12);
+ y+=35;text('IMPORTE CON LETRA',left,y,16,true);
+ for(const line of words){y+=21;text(line,left,y,16,false,'left',right-left);}
+ y+=12;rule(y);
+ y+=27;text('¡Gracias por su preferencia!',width/2,y,20,true,'center',right-left);
+ y+=26;text('FACTURACIÓN Y ACLARACIONES',width/2,y,17,true,'center',right-left);
+ for(const line of billing){y+=21;text(line,width/2,y,17,false,'center',right-left);}
+ y+=29;text(BILLING_PHONE,width/2,y,26,true,'center');
+ y+=24;text('Conserve su ticket.',width/2,y,16,false,'center');
+ y+=21;text('Este ticket no sustituye a un CFDI.',width/2,y,15,false,'center',right-left);
  return canvas;
 }
 
