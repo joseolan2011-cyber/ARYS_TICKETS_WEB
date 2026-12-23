@@ -1,5 +1,7 @@
 # ARYS_TICKETS_WEB
 
-Piloto independiente de ticket de venta virtual 58 mm. Solo datos ficticios; no accede a Google Sheets ni modifica AppSheet. Impresión directa por RawBT mediante imagen PNG de 384 dots; alternativa de impresión estándar y enlace para compartir. La compatibilidad física se valida en Android.
+Ticket virtual de venta 58 mm; impresión directa RawBT y alternativa estándar. Solo consulta la fila de VENTAS cuyo id_venta y Token_Ticket coinciden. No se generan PDF ni se toca CIERRES_REPARTO, promociones o liquidaciones.
 
-GitHub Actions usa APPS_SCRIPT_ID y CLASP_CREDENTIALS. No guardar credenciales en Git. Las ventas reales requerirán acceso por token y precios históricos.
+Configuración: propiedad de script REPARTO_SPREADSHEET_ID; encabezados VENTAS Token_Ticket, Precio_Agua_Ticket y Precio_SuperIce_Ticket; ejecutar autorizarVentas desde el editor para conceder lectura. URL: /exec?venta=<id_venta>&token=<Token_Ticket>. El token es UUID v4, no se publica con otros registros. Si el desglose no concuerda con el importe registrado, no se muestra el ticket.
+
+Despliegue por GitHub Actions desde main, con APPS_SCRIPT_ID y CLASP_CREDENTIALS. No incluir identificadores privados de datos ni credenciales en Git.

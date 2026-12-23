@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <base target="_blank">
-<meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f0f5f9;color:#121212;font-family:Arial,sans-serif}
@@ -36,7 +36,7 @@ th,td{border:1px solid #222;padding:7px 5px}th{text-align:left;color:white;backg
 </style>
 </head>
 <body><main>
-<article class="receipt" aria-label="Ticket de venta de prueba">
+<article class="receipt" aria-label="Ticket de venta">
 <div class="brand">ARYS</div><div class="subtitle">AGUA PURIFICADA</div>
 <div class="section">TICKET DE VENTA</div>
 <p class="meta">Folio: <strong id="folio"></strong></p>
@@ -44,13 +44,13 @@ th,td{border:1px solid #222;padding:7px 5px}th{text-align:left;color:white;backg
 <p class="meta">Cliente: <span id="customer"></span></p>
 <table aria-label="Detalle de venta"><thead><tr><th>Producto</th><th class="number">Cant.</th><th class="number">Importe</th></tr></thead><tbody id="items"></tbody></table>
 <div class="total"><span>TOTAL</span><span id="total"></span></div>
-<p class="thanks">¡Gracias por su compra!</p><p class="demo">PRUEBA · SIN VALIDEZ</p>
+<p class="thanks">¡Gracias por su compra!</p>
 </article>
 <div class="actions">
 <a id="rawbt" class="btn primary" target="_blank" rel="noopener noreferrer" aria-disabled="true">Imprimir con RawBT</a>
 <button id="standard" class="btn secondary" type="button">Impresión estándar</button>
 <a id="share" class="btn whatsapp" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
-<p id="status" class="notice" aria-live="polite">Usa RawBT en tu Android con la impresora conectada. Este ticket no corresponde a una venta real.</p>
+<p id="status" class="notice" aria-live="polite">Usa RawBT en tu Android con la impresora conectada. </p>
 </div></main>
 <script>
 const ticket = <?!= JSON.stringify(ticket).replace(/</g, '\\u003c') ?>;
@@ -66,6 +66,7 @@ function populateTicket() {
   const tr=document.createElement('tr');
   for(const [i,value] of [item.name,String(item.qty),money(item.qty*item.unitCents)].entries()){
    const td=document.createElement('td');td.textContent=value;
+   if(i===0){const price=document.createElement('div'); price.textContent=money(item.unitCents)+' c/u'; price.style.fontSize='11px'; td.appendChild(price);}
    if(i>0)td.classList.add('number');tr.appendChild(td);
   }
   $('items').appendChild(tr);
@@ -74,35 +75,60 @@ function populateTicket() {
 /** 384 dots @ 203 dpi: about 48 mm printable on 58 mm media. */
 function rasterTicket(t){
  const canvas=document.createElement('canvas'),width=384,left=8,right=376;
- canvas.width=width;canvas.height=400+t.items.length*42;
- const ctx=canvas.getContext('2d');
- ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ canvas.width=width;
+ let ctx=canvas.getContext('2d');
+ function wrap(s,max,size){
+   ctx.font=size+'px Arial, sans-serif';
+   const result=[];let line='';
+   for(const word of String(s).split(/\s+/)){
+     if(ctx.measureText(word).width>max){
+       if(line){result.push(line);line='';}
+       let part='';
+       for(const char of word){
+         if(part && ctx.measureText(part+char).width>max){result.push(part);part=char;}
+         else part+=char;
+       }
+       line=part;
+     }else if(line && ctx.measureText(line+' '+word).width>max){result.push(line);line=word;}
+     else line+=(line?' ':'')+word;
+   }
+   if(line)result.push(line);
+   return result.length?result:[''];
+ }
+ const folio=wrap('Folio: '+t.folio,right-left,18);
+ const date=wrap('Fecha: '+t.date,right-left,18);
+ const customer=wrap('Cliente: '+t.customer,right-left,19);
+ const rows=t.items.map(item=>({item,lines:wrap(item.name,180,20)}));
+ const metaHeight=(folio.length+date.length+customer.length)*25;
+ const rowHeight=rows.reduce((n,r)=>n+Math.max(53,25*r.lines.length+24),0);
+ canvas.height=144+metaHeight+38+rowHeight+114;
+ ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.textBaseline='alphabetic';
  function text(s,x,y,size=20,bold=false,align='left'){
-  ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';
-  ctx.textAlign=align;ctx.fillText(String(s),x,y);
+  ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';ctx.textAlign=align;ctx.fillText(String(s),x,y);
  }
  function rule(y){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();}
- function rowBox(y,h){ctx.strokeRect(left,y,right-left,h);ctx.beginPath();ctx.moveTo(219,y);ctx.lineTo(219,y+h);ctx.moveTo(265,y);ctx.lineTo(265,y+h);ctx.stroke();}
- text('ARYS',width/2,58,58,true,'center');
- text('AGUA PURIFICADA',width/2,83,19,true,'center');rule(97);
+ function rowBox(y,h){ctx.strokeRect(left,y,right-left,h);ctx.beginPath();ctx.moveTo(203,y);ctx.lineTo(203,y+h);ctx.moveTo(253,y);ctx.lineTo(253,y+h);ctx.stroke();}
+ text('ARYS',width/2,58,58,true,'center');text('AGUA PURIFICADA',width/2,83,19,true,'center');rule(97);
  text('TICKET DE VENTA',width/2,124,25,true,'center');
- text('Folio: '+t.folio,left,158,19,true);
- text('Fecha: '+t.date,left,184,19);
- text('Cliente: '+t.customer,left,210,19);
- let y=225;rowBox(y,35);
- text('Producto',left+6,y+24,20,true);text('Cant.',242,y+24,17,true,'center');
- text('Importe',right-6,y+24,20,true,'right');y+=35;
- for(const item of t.items){
-  rowBox(y,42);text(item.name,left+6,y+28,20);
-  text(item.qty,258,y+28,20,false,'right');text(money(item.qty*item.unitCents),right-6,y+28,20,false,'right');y+=42;
+ let y=151;
+ for(const line of folio){text(line,left,y,18,true);y+=25;}
+ for(const line of date){text(line,left,y,18);y+=25;}
+ for(const line of customer){text(line,left,y,19);y+=25;}
+ y-=6;rowBox(y,35);
+ text('Producto',left+6,y+24,20,true);text('Cant.',228,y+24,17,true,'center');text('Importe',right-5,y+24,20,true,'right');y+=35;
+ for(const r of rows){
+  const h=Math.max(53,25*r.lines.length+24);rowBox(y,h);
+  let lineY=y+23;
+  for(const line of r.lines){text(line,left+6,lineY,20);lineY+=25;}
+  text(money(r.item.unitCents)+' c/u',left+6,lineY-3,16);
+  text(r.item.qty,247,y+30,19,false,'right');text(money(r.item.qty*r.item.unitCents),right-6,y+30,19,false,'right');y+=h;
  }
- y+=10;rule(y);y+=38;text('TOTAL',left,y,27,true);
- text(money(t.totalCents),right,y,31,true,'right');rule(y+13);
- text('¡Gracias por su compra!',width/2,y+43,21,false,'center');
- text('PRUEBA - SIN VALIDEZ',width/2,y+72,16,true,'center');
+ y+=10;rule(y);y+=38;text('TOTAL',left,y,27,true);text(money(t.totalCents),right,y,29,true,'right');rule(y+13);
+ text('¡Gracias por su compra!',width/2,y+44,21,false,'center');
  return canvas;
 }
+
 populateTicket();
 const rawbt=$('rawbt');
 try{
@@ -114,6 +140,6 @@ try{
 }
 $('standard').addEventListener('click',()=>window.print());
 const share=$('share');
-if(publicUrl){share.href='https://wa.me/?text='+encodeURIComponent('ARYS - Ticket de prueba (sin validez): '+publicUrl);}
+if(publicUrl){share.href='https://wa.me/?text='+encodeURIComponent('ARYS - Ticket de venta: '+publicUrl);}
 else{share.removeAttribute('href');share.setAttribute('aria-disabled','true');}
 </script></body></html>
