@@ -109,6 +109,7 @@ function amountInWords(cents){
  const pesos=Math.floor(cents/100),fraction=String(cents%100).padStart(2,'0');
  return ('SON: '+numberWords(pesos)+(pesos===1?' peso':pesos>=1000000&&pesos%1000000===0?' de pesos':' pesos')+' '+fraction+'/100 M.N.').toUpperCase();
 }
+function productLabel(item){return item.name==='SuperIce'?'ARYS Bolsa 1 Lt':item.name;}
 function populateTicket() {
  $('folio').textContent=ticket.folio;
  $('date').textContent=ticket.date;
@@ -120,7 +121,7 @@ function populateTicket() {
  $('amountWords').textContent=amountInWords(ticket.totalCents);
  for(const item of ticket.items){
   const tr=document.createElement('tr');
-  for(const [i,value] of [item.name,String(item.qty),money(item.unitCents),money(item.qty*item.unitCents)].entries()){
+  for(const [i,value] of [productLabel(item),String(item.qty),money(item.unitCents),money(item.qty*item.unitCents)].entries()){
    const td=document.createElement('td');td.textContent=value;
    if(i>0)td.classList.add('number');tr.appendChild(td);
   }
@@ -153,7 +154,7 @@ function rasterTicket(t,logo){
  const folio=wrap('Folio: '+t.folio,right-left,18);
  const date=wrap('Fecha: '+t.date,right-left,18);
  const customer=wrap('Cliente: '+t.customer,right-left,19);
- const rows=t.items.map(item=>({item,lines:wrap(item.name,122,18)}));
+ const rows=t.items.map(item=>({item,lines:wrap(productLabel(item),122,18)}));
  const logoW=300,logoH=Math.round(logoW*logo.naturalHeight/logo.naturalWidth),titleY=logoH+40,metaStart=titleY+27;
  const metaHeight=(folio.length+date.length+customer.length)*25;
  const rowHeight=rows.reduce((n,r)=>n+Math.max(38,22*r.lines.length+14),0);
