@@ -24,7 +24,7 @@ jobs:
       - name: Validar JavaScript del servidor
         run: node --check < src/Code.gs
       - name: Instalar clasp
-        run: npm install -g @google/clasp@3.5.0
+        run: npm install -g @google/clasp@3
       - name: Configurar autenticación
         env:
           APPS_SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
