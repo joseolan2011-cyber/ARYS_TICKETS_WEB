@@ -64,7 +64,7 @@ function loadTicket_(sheetId, id, token) {
   const hits = [];
   list.forEach((r,i) => { if(String(r[0] || '').trim() === id) hits.push(i+2); });
   if(hits.length!==1) return null;
-  const end = a1Column_(Math.max(...required.map(n=>columns[n])));
+  const end = a1Column_(Math.max(...required.map(n=>columns[n]), columns.telefono_cliente ?? 0));
   const cells = Sheets.Spreadsheets.Values.get(sheetId, 'VENTAS!A'+hits[0]+':'+end+hits[0],{
     valueRenderOption:'UNFORMATTED_VALUE',dateTimeRenderOption:'FORMATTED_STRING'
   }).values || [];
@@ -88,6 +88,15 @@ function quantity_(v) {
   const n=Number(v);
   return Number.isInteger(n) && n>=0 && n<=100000? n : null;
 }
+// El teléfono de la venta es la clave del cliente registrado. Nunca usar otro contacto.
+function whatsappPhone_(value) {
+  const raw=String(value ?? '').trim();
+  if(!/^[+\d()\s-]+$/.test(raw)) return '';
+  const digits=raw.replace(/\D/g,'');
+  if(/^[2-9]\d{9}$/.test(digits)) return '52'+digits;
+  if(/^52[2-9]\d{9}$/.test(digits)) return digits;
+  return '';
+}
 function buildTicket_(columns,row,id,token) {
   const get=k=>row[columns[k]];
   const stored=String(get('token_ticket') || '').trim().toLowerCase();
@@ -109,6 +118,7 @@ function buildTicket_(columns,row,id,token) {
      items.reduce((sum,item)=>sum+item.qty*item.unitCents,0)!==totalCents) return null;
   return {folio:id,date:String(get('fecha_hora')||'').trim()||'Sin fecha',
     customer:String(get('cliente')||'Cliente').trim().slice(0,200)||'Cliente',
+    whatsappPhone:whatsappPhone_(get('telefono_cliente')),
     items,totalCents};
 }
 
